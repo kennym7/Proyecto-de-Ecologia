@@ -1,9 +1,0 @@
-CARPETA PARA NETLIFY (index.html, css/, js/)
-  Antes de subirla, abre js/api.js y completa las líneas 10 y 11:
-    PROXY_URL        -> la dirección de tu Worker de Cloudflare
-    GOOGLE_CLIENT_ID -> el ID de cliente de Google (termina en .apps.googleusercontent.com)
-  Si dejas GOOGLE_CLIENT_ID con "TU-ID...", la página funciona igual pero sin cuentas.
-
-El Worker y la base de datos van en Cloudflare (carpeta "cloudflare"):
-  worker.js  -> pégalo en tu Worker (Edit code)
-  schema.sql -> pégalo en D1 > Console
