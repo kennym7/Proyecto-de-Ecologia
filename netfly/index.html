@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Identifica plantas a partir de una foto y consulta su clasificación taxonómica.">
+<script>try{var t=localStorage.getItem("tema");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Herbario digital: identifica plantas con IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilos.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#inicio" style="display:inline-flex; align-items:center; gap:8px;">
+  <img src="img/logo.jpg" alt="Taxoflora" width="100" height="100" style="border-radius:6px; object-fit:cover;">
+  Herbario digital
+</a>
+    <nav aria-label="Secciones">
+      <a href="#identificador">Identificar</a>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#acerca">Acerca del proyecto</a>
+    </nav>
+    <button class="theme" id="theme" type="button" aria-pressed="false">Modo oscuro</button>
+    <div class="auth" id="auth" hidden>
+      <div id="g-boton"></div>
+      <div class="sesion" id="sesion" hidden>
+        <img id="avatar" alt="" width="32" height="32" referrerpolicy="no-referrer" hidden>
+        <span id="nombre-usuario"></span>
+        <button class="theme" id="salir" type="button">Cerrar sesión</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="contenido" tabindex="-1">
+<section class="hero" id="inicio">
+  <div class="wrap">
+    <div>
+      <h1>Identifica una planta a partir de una foto</h1>
+      <p class="lead">Sube la imagen de una hoja, flor, fruto o corteza. Un modelo de inteligencia artificial propone las especies más probables y te muestra su clasificación taxonómica.</p>
+      <button class="btn" id="cta" type="button">Subir imagen</button>
+    </div>
+    <svg viewBox="0 0 280 340" role="img" aria-label="Hoja prensada sobre una lámina de herbario con su etiqueta">
+      <rect x="6" y="6" width="268" height="328" rx="4" class="s-sheet"/>
+      <g transform="translate(140 140) rotate(-8)">
+        <path d="M0 118C-72 88-80 18 0-108 80 18 72 88 0 118z" class="s-leaf"/>
+        <path d="M0 118V-90M0 72L-36 40M0 38L40 6M0 -4L-34-36M0 -34L30-60M0 98L32 72" class="s-vein"/>
+      </g>
+      <rect x="28" y="262" width="224" height="54" rx="2" class="s-label"/>
+      <text x="40" y="284" class="s-t1">Monstera deliciosa</text>
+      <text x="40" y="302" class="s-t2">Familia Araceae, hoja</text>
+    </svg>
+  </div>
+</section>
+
+<section id="identificador">
+  <div class="wrap">
+    <h2>Identificador</h2>
+    <div class="panel tool">
+      <div>
+        <div class="drop" id="drop">
+          <input type="file" id="file" accept="image/jpeg,image/png" aria-label="Elegir una imagen JPG o PNG">
+          <div class="hint">
+            <strong>Arrastra una foto aquí o toca para elegirla</strong><br>
+            JPG o PNG, máximo 5 MB
+          </div>
+          <img id="preview" alt="Vista previa de la imagen seleccionada">
+        </div>
+        <div class="actions" style="margin-top:.9rem">
+          <label class="btn alt cam">Tomar foto
+            <input type="file" id="camera" accept="image/*" capture="environment" class="sr">
+          </label>
+          <button class="btn alt" id="clear" type="button" hidden>Quitar imagen</button>
+        </div>
+      </div>
+      <div>
+        <fieldset>
+          <legend>¿Qué parte de la planta muestra la foto?</legend>
+          <div class="organs">
+            <label><input type="radio" name="organ" value="leaf" checked><span>Hoja</span></label>
+            <label><input type="radio" name="organ" value="flower"><span>Flor</span></label>
+            <label><input type="radio" name="organ" value="fruit"><span>Fruto</span></label>
+            <label><input type="radio" name="organ" value="bark"><span>Corteza</span></label>
+          </div>
+        </fieldset>
+        <p class="tips" style="margin-top:1rem">Para un mejor resultado, enfoca una sola hoja o flor, con buena luz y fondo limpio.</p>
+        <button class="btn" id="go" type="button" disabled style="margin-top:1rem;width:100%">Identificar planta</button>
+        <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="resultados" hidden>
+  <div class="wrap">
+    <h2 id="res-title" tabindex="-1">Resultados</h2>
+    <p class="notice" id="demo" hidden>Estás viendo resultados de ejemplo: el servicio de identificación aún no está configurado en este sitio.</p>
+    <div class="actions" style="margin-bottom:1.25rem"><button class="btn" id="pdf" type="button">Descargar resultado en PDF</button></div>
+    <div id="cards"></div>
+  </div>
+</section>
+
+<section id="historial" hidden aria-labelledby="h-title">
+  <div class="wrap">
+    <h2 id="h-title">Historial de esta sesión</h2>
+    <p class="tips" id="h-nota">Se guarda solo en este navegador y se borra al cerrar la pestaña. Toca una entrada para verla de nuevo.</p>
+    <ul class="hist" id="hist"></ul>
+    <button class="btn alt" id="hist-clear" type="button">Borrar historial</button>
+  </div>
+</section>
+
+<section id="estadisticas" hidden aria-labelledby="e-title">
+  <div class="wrap">
+    <h2 id="e-title">Estadísticas</h2>
+    <p class="tips">Se calculan con las identificaciones guardadas en tu cuenta y con las de toda la plataforma (sin datos personales).</p>
+    <div id="stats-cont" aria-live="polite"></div>
+    <div class="zona-cuenta">
+      <h3>Tu cuenta</h3>
+      <p class="tips">Puedes eliminar tu cuenta y todo tu historial cuando quieras. Es definitivo.</p>
+      <button class="btn alt" id="borrar-cuenta" type="button">Eliminar mi cuenta y mis datos</button>
+    </div>
+  </div>
+</section>
+
+<section id="como-funciona">
+  <div class="wrap two">
+    <div>
+      <h2>Cómo funciona</h2>
+      <ol class="steps">
+        <li><b>La foto se prepara</b>Se reduce de tamaño en tu dispositivo y se envía junto con la parte de la planta que elegiste.</li>
+        <li><b>La red neuronal la analiza</b>El modelo, entrenado con un gran número de fotos de plantas ya identificadas, extrae rasgos como la forma, el borde y la nervadura.</li>
+        <li><b>Compara con especies conocidas</b>Cada especie candidata recibe una puntuación según su parecido con lo que ve en la imagen.</li>
+        <li><b>Recibes las más probables</b>La página muestra las tres mejores, con su familia, género y fotos de referencia para que compares.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Límites que conviene conocer</h3>
+      <ul class="limits">
+        <li>El porcentaje de confianza mide el parecido con las especies que el modelo conoce. No es la probabilidad real de acierto.</li>
+        <li>Las plantas poco fotografiadas, los híbridos y las variedades cultivadas se reconocen peor.</li>
+        <li>Una foto borrosa, oscura o con varias plantas puede dar resultados erróneos.</li>
+        <li>Especies parecidas pueden confundirse, y algunas tóxicas se asemejan a otras comestibles.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+<section id="resenas" class="panel" style="margin-top: 2rem;">
+  <h2>Opiniones de la comunidad</h2>
+  <p id="resena-aviso">Inicia sesión con Google arriba para dejar tu valoración y comentario.</p>
+
+  <form id="resena-form" hidden style="display: grid; gap: 0.75rem; margin-bottom: 1.5rem;">
+    <label>
+      Valoración:
+      <select id="resena-puntos" required>
+        <option value="5">★★★★★ (5 - Excelente)</option>
+        <option value="4">★★★★☆ (4 - Muy buena)</option>
+        <option value="3">★★★☆☆ (3 - Buena)</option>
+        <option value="2">★★☆☆☆ (2 - Regular)</option>
+        <option value="1">★☆☆☆☆ (1 - Mejorable)</option>
+      </select>
+    </label>
+    <textarea id="resena-texto" rows="3" maxlength="500" placeholder="Cuéntanos qué te pareció la precisión o la experiencia..." required></textarea>
+    <button type="submit">Publicar reseña</button>
+    <p id="resena-msg" aria-live="polite"></p>
+  </form>
+
+  <div id="resenas-lista"></div>
+</section>
+
+<section id="acerca">
+  <div class="wrap two">
+    <div>
+      <h2>Acerca del proyecto</h2>
+      <p>Este sitio explora cómo la inteligencia artificial puede apoyar la identificación taxonómica de plantas a partir de imágenes. Es un proyecto con fines educativos.</p>
+      <p><strong>Autores:</strong> Fabrizio Apaza, Kenny Calcina, Kevin Marca y Joshua Huerta. <strong>Institución / Curso:</strong> UNJBG / Ecologia y Ambiente.</p>
+      <p>Construido con HTML, CSS y JavaScript, y una función intermedia que protege la clave de la API.</p>
+      <h3>Privacidad y datos</h3>
+      <p>Si inicias sesión con Google, se guardan tu nombre, tu correo, tu foto de perfil de Google y un resumen de cada identificación (especie, confianza, parte de la planta y fecha). Nunca se guardan tus fotos, y la contraseña de Google no llega a este sitio.</p>
+      <p>Las identificaciones hechas sin iniciar sesión se guardan como registros anónimos (sin nombre, sin foto y sin dirección IP en la base de datos) solo para las estadísticas generales. Puedes borrar tu historial o eliminar tu cuenta cuando quieras.</p>
+    </div>
+    <div>
+      <h3>Referencias</h3>
+      <ul class="limits">
+        <li><a href="https://my.plantnet.org" target="_blank" rel="noopener">Pl@ntNet</a>: API de reconocimiento de plantas por imagen.</li>
+        <li><a href="https://www.gbif.org" target="_blank" rel="noopener">GBIF</a>: datos de biodiversidad y taxonomía.</li>
+        <li><a href="https://www.kindwise.com/plant-id" target="_blank" rel="noopener">Plant.id</a>: API alternativa de identificación.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>La identificación de especies se basa en la API de reconocimiento de imágenes de Pl@ntNet (my.plantnet.org). La clasificación taxonómica proviene de GBIF y los textos complementarios de Wikipedia (licencia CC BY-SA). Los resultados no sustituyen el criterio de un especialista. <a href="#acerca">Privacidad y datos</a>.</p>
+  </div>
+</footer>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="js/api.js"></script>
+<script src="js/taxonomia.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/estadisticas.js"></script>
+<script src="js/app.js"></script>
+<script src="js/resenas.js"></script>
+</body>
+</html>
